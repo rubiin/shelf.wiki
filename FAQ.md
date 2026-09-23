@@ -1,6 +1,5 @@
 # FAQ
 
-
 ## Why is my plugin not loading?
 
 Four suspects, in order of how often they are the cause.
@@ -100,4 +99,32 @@ shelf lock
 ## Does build run for plugins my profile excludes?
 
 No. `build` runs only for plugins active in the selected profile, so a `work`-profiled plugin's build commands do not execute under the default profile.
+
+## Can I set defaults for all plugins?
+
+Yes. Top-level `match` sets the file patterns for plugins without `use`, top-level `apply` sets the templates for plugins without `apply`. Both fall back to the shell's own defaults. A plugin's own `use` or `apply` replaces the default, the two never merge.
+
+## Why do two plugins share one clone?
+
+Clones key off the repository URL, not the plugin name. Two plugins with the same source and different `dir` values read from one clone under `repos/`. That saves space, and installs into that directory run one at a time.
+
+## Can local paths use ~ or environment variables?
+
+Yes. `local = "~/dotfiles/plugins"` and `local = "$HOME/dotfiles/plugins"` both expand before shelf touches the path.
+
+## What fields can an inline plugin not set?
+
+`proto`, `rev`, `branch`, `tag`, `dir`, `file`, `use`, `apply`, `cloneopts`, `depth`, and `build`. Inline plugins have no install step and no files to select. `hooks`, `profiles`, and `frozen` are fine.
+
+## In what order do plugins load?
+
+`[env]` first with names sorted, then plugins in config declaration order, `shelf add` appends. Inside a plugin the `apply` templates run in list order.
+
+## Did shelf just revert my update?
+
+Plain `shelf lock` re-applies pinned revisions from the manifest, so it restores recorded pins after a manual checkout change or a pin you expected to move. Use `shelf lock --update` when you mean to refresh pins and plain `shelf lock` when you mean to restore them. The command reference covers what update does today.
+
+## Why does update say Checked but nothing changed?
+
+The fetch ran and moved `origin/*`, but the working tree stayed on its current commit. This is the known bug described under update behavior today. Until it is fixed, delete the manifest and `shelf lock --reinstall` to pick up new commits.
 

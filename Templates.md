@@ -1,6 +1,5 @@
 # Templates
 
-
 An `apply` entry names a template. Built-ins:
 
 | Name | bash | zsh |
@@ -55,4 +54,15 @@ Available values per plugin:
 A plain lookup on a missing key fails the render, which catches typos. Write `hooks?.pre` when absence is normal.
 
 Without `{{ }}` or `{% %}` blocks, bare `{name}`, `{dir}`, `{file}`, and `{nl}` still expand. `{file}` in a block-free template repeats the whole template once per file.
+
+## Functions and filters
+
+| Form | Arguments | Result |
+| --- | --- | --- |
+| `nl(value)` or `value \| nl` | one | Adds a newline when one is missing. This is the only filter. |
+| `get(map, "key")` | two | The value at `key`, empty when the key is missing. Never fails the render. |
+
+Anything else fails the render with `unknown template function "x"` or `unknown template filter "x"`. Wrong argument counts report `nl takes one argument` or `get takes two arguments`.
+
+Expressions also see string, number, and boolean literals (`"text"`, `42`, `true`, `false`), the `not` operator, and dotted paths such as `files.0` and `hooks.pre`. A lookup that misses fails with `unknown template value "x"` or `template value "x" has no field "y"`, unless it is written `?.`, which yields empty instead. Empty is false in `{% if %}`, which is what makes `{{ hooks?.pre }}` guards work.
 

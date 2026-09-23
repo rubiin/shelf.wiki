@@ -1,5 +1,39 @@
 # Command reference
 
+## Choosing an update mode
+
+| Command | Installs missing | Fetches sources | Re-clones | Writes runtime lock | Writes manifest | Prints script |
+| --- | --- | --- | --- | --- | --- | --- |
+| `lock` | yes | no | no | yes | yes, pins honored | no |
+| `lock --update` | yes | yes | no | yes | yes, pins refreshed | no |
+| `lock --reinstall` | yes | no | yes, pins honored | yes | yes | no |
+| `source` | yes, when stale | no | no | only when relocking | only when relocking | yes |
+| `source --relock` | yes | no | no | yes | yes | yes |
+| `source --update` | yes | yes | no | yes | yes | yes |
+| `source --reinstall` | yes | no | yes | yes | yes | yes |
+| `update` | yes | yes | no | no | no | yes |
+| `update --lock` | yes | yes | no | yes | yes | no |
+
+`--force` joins `--update` or `--reinstall` and pulls frozen plugins in.
+
+Every mode except the update ones reads pinned revisions from the manifest and checks them out. That is what makes `git pull && shelf lock` reproduce a setup. Update modes resolve refs from the config instead, then rewrite the manifest.
+
+## Update behavior today
+
+`--update` really does fetch, the objects and `origin/*` refs land in the clone, but an already-installed plugin stays on its current commit. Fresh installs get the current tip. This is a known bug in the update path, the fix is to check out the fetched ref once the fetch returns.
+
+Until it lands:
+
+- New upstream commits reach an existing plugin only through a fresh clone. Delete the manifest and re-clone everything:
+
+  ```sh
+  rm ~/.config/shelf/plugins.lock        # or plugins.<profile>.lock
+  shelf lock --reinstall
+  ```
+
+  Plugins with a `tag` or `rev` pin in the config go back to that pin, which is what pins are for.
+- Changing `tag`, `rev`, or `branch` in the config takes effect with `shelf lock --update` or `shelf update --lock`. Plain `shelf lock` re-applies the manifest and the manifest wins over the config, so it restores the old revision.
+- A tag that moved upstream needs a reinstall. Fetch never overwrites an existing local tag.
 
 ## shelf init
 
@@ -25,9 +59,9 @@ Installs every configured plugin, then writes two files, the runtime lock in the
 
 Modes:
 
-- plain `shelf lock` installs what is missing and applies pinned revisions from the manifest. Existing installs are left alone.
-- `--update` fetches current revisions and refreshes the manifest. Frozen plugins stay pinned.
-- `--reinstall` re-clones everything from scratch, which is how you apply a new `depth` or `cloneopts` to an existing plugin.
+- plain `shelf lock` installs what is missing and checks out the pinned revisions from the manifest. Existing installs are left alone.
+- `--update` fetches sources, resolves refs from the config instead of the manifest, and rewrites the manifest with the result. Frozen plugins are skipped.
+- `--reinstall` deletes and re-clones every source, then applies the manifest pins again. This is how you apply a new `depth` or `cloneopts`, clone options only affect fresh clones.
 - `--force` with `--update` or `--reinstall` also refreshes frozen plugins.
 
 Installs run concurrently, 8 at a time by default. `--concurrency 1` serializes them, which is occasionally what a flaky server needs.
@@ -72,7 +106,9 @@ The `exec` replaces the shell and reruns your startup files, so the `eval "$(she
 shelf update [--lock] [--concurrency N] [--force]
 ```
 
-Fetches the latest revision of every non-frozen plugin. Without `--lock` it also prints the refreshed script to stdout, so plain `shelf update` both updates and reloads in one step. With `--lock` it writes the lock and stays quiet on stdout, which is what you want in a cron job or a dotfiles bootstrap.
+Fetches every non-frozen plugin, then prints the refreshed script to stdout. `--lock` skips the script and writes both the runtime lock and the revision manifest instead, which is what cron jobs and dotfiles bootstraps want.
+
+The fetch does not move an installed clone to the new commits yet. See update behavior today above for what actually changes and how to pick up new commits in the meantime.
 
 ## shelf path
 

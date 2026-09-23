@@ -1,6 +1,5 @@
 # Troubleshooting
 
-
 Start with `shelf doctor`. It checks the version, the shell and its version, the config, `git` when git plugins are configured, and the lock, then prints `No problems found` or the first thing that failed.
 
 When doctor passes but behavior is odd, escalate in this order.
@@ -30,5 +29,24 @@ Common failures and what they mean:
 | `unsupported shell "..." in SHELF_SHELL` | Env var set to something else | `bash` or `zsh` only |
 | `git is required for configured Git plugins` | `git` missing from `PATH` | Install git |
 | `zsh is not installed` | Config shell absent from `PATH` | Install it or change `shell` |
+| `plugin "x" cannot set <field> for an inline plugin` | Source-specific field on `inline` | Inline takes only `hooks`, `profiles`, `frozen` |
+| `plugin "x" can only set cloneopts and depth for git sources` | `cloneopts` or `depth` on `remote`/`local` | Only git-backed sources clone |
+| `plugin "x" has an empty cloneopt` | Empty string in `cloneopts` | Remove the empty entry |
+| `plugin "x" depth must be 0 or greater` | Negative `depth` | `0` means full history |
+| `plugin "x" has an empty build command` | Empty string in `build` | Remove the empty entry |
+| `plugin name "x" may only contain letters, digits, dashes, and underscores` | Bad name passed to `add`/`remove` | Letters, digits, `-`, `_` |
+| `invalid environment variable "x"` | Bad `[env]` key | Letter or `_` first, then letters, digits, `_` |
+| `unsupported shell: "x"` | `shell` is not bash or zsh | One of the two |
+| `dir "x" escapes the plugin source directory` | `dir` climbs out with `..` | Keep `dir` inside the source |
+| `unknown template value "x"` / `template value "x" has no field "y"` | Typo in a template | Use `?.` when the lookup may miss |
+| `unknown template function "x"` / `unknown template filter "x"` | Name that does not exist | Only `nl` and `get` exist |
+| `nl takes one argument` / `get takes two arguments` | Wrong template arity | Fix the call |
+| `compile template "x": ...` | Broken `{% %}` block | Check quotes, `endfor`, `endif` |
+| `git source "x" is not a URL` / `has no repository path` | Bad `git` value | Full URL or path with a repo part |
+| `remote source "x" has no host` | `remote` without a host | Absolute `https://` URL |
+| `local source: ...` | Missing path without `optional` | Fix the path or set `optional = true` |
+| `build plugin "x": command "c": ...` | Build command exited non-zero | The command output sits above the error |
+| `decode config: ...` | TOML syntax error | The message names the position |
+| `home directory is empty` | No `HOME` and no directory flags | Set `HOME` or pass `--config-dir`/`--data-dir` |
 
 Nothing destructive happens from a failed command. Shelf validates before it writes, and downloaded or generated content goes through a temporary file plus an atomic rename, so an interrupted run does not leave a half-written lock behind.

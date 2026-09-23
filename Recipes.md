@@ -1,6 +1,5 @@
 # Recipes
 
-
 ## Fresh install on a new machine
 
 ```sh
@@ -26,7 +25,7 @@ cd ~/.config/shelf
 git add config.toml plugins.lock
 ```
 
-On any machine, `git pull && shelf lock` installs the exact revisions you pinned. Day to day, `shelf update --lock` bumps the manifest and you commit the diff, which turns plugin updates into reviewable changes.
+On any machine, `git pull && shelf lock` installs the exact revisions you pinned. Adding a plugin changes the manifest, so its new pin shows up in your next commit. Changing an existing pin takes `shelf lock --update`.
 
 ## Work and personal profiles
 
@@ -106,6 +105,30 @@ apply = ["zcompile"]
 ```
 
 Defer the slow ones and zcompile the big ones. They compose, list both in `apply` if a plugin wants both.
+
+## Defer with the zsh-defer plugin
+
+Shelf's built-in `apply = ["defer"]` needs no plugin. Reach for [zsh-defer](https://github.com/romkatv/zsh-defer) when you also want to defer your own commands, or when you already keep it around. It provides a `zsh-defer` command that runs any command after the first prompt.
+
+```toml
+[templates]
+zsh-defer = "{{ hooks?.pre | nl }}{% for file in files %}zsh-defer source \"{{ file }}\"\n{% endfor %}{{ hooks?.post | nl }}"
+
+[plugins.zsh-defer]
+github = "romkatv/zsh-defer"
+
+[plugins.zsh-autosuggestions]
+github = "zsh-users/zsh-autosuggestions"
+apply = ["zsh-defer"]
+
+[plugins.fast-syntax-highlighting]
+github = "zdharma-continuum/fast-syntax-highlighting"
+apply = ["zsh-defer"]
+```
+
+Order matters. `zsh-defer` sits above its consumers in the config, plugins load in declaration order, so the function exists before the first `zsh-defer source` line runs. Hooks still execute immediately, same as the built-in defer.
+
+This template is zsh only, bash would run `zsh-defer` as a command and fail. In a bash config, or one shared between shells through `SHELF_SHELL`, keep the built-in `apply = ["defer"]` instead, it degrades to plain `source` under bash on its own. Run `shelf lock` after editing, templates resolve at lock time.
 
 ## Load one plugin from a large repository
 
@@ -207,4 +230,17 @@ shelf lock --concurrency 1 --reinstall
 ```
 
 Eight parallel clones is the default because it is usually right. When a rate-limited or unreliable host fails intermittently, drop to 1 or 2.
+
+## Uninstall shelf
+
+Remove the eval line from `.zshrc` or `.bashrc` first, then delete what shelf owns:
+
+```sh
+rm -rf ~/.local/share/shelf     # clones, downloads, runtime locks
+rm -rf ~/.config/shelf          # config and revision manifests
+rm -f "$(command -v shelf)"     # the binary, wherever it sits
+rm -f ~/.zfunc/_shelf           # completions, if you installed them there
+```
+
+The config and manifest live in the config directory, copy them somewhere first if you might come back. Package installs go through the package manager instead, `pacman -R shelf-sh-bin` or your distro's equivalent, which also removes its completion files.
 

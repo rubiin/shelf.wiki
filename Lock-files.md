@@ -1,6 +1,5 @@
 # Lock files
 
-
 Shelf keeps two kinds of lock.
 
 **Runtime lock**, in the data directory:

@@ -61,3 +61,43 @@ Shelf code goes to stdout. Everything else, headers, statuses, warnings, and err
 
 A failed command prints a blank line then `error: <message>` on stderr and exits 2. Success exits 0. This holds for scripts and CI, so `shelf source || exit` does what you expect.
 
+## Shell startup
+
+First run, empty config to a working shell:
+
+```sh
+shelf init --shell zsh --non-interactive   # no prompts, default file
+$EDITOR ~/.config/shelf/config.toml
+shelf lock                                 # installs everything, writes both locks
+```
+
+Add one line to `.zshrc`, or `.bashrc` for bash:
+
+```sh
+eval "$(shelf source)"
+```
+
+Open a new terminal. The first start relocks if the config changed, later starts take the warm path and only read the lock.
+
+After editing the config in the shell you are already in:
+
+```sh
+shelf lock
+ eval "$(shelf reload)"   # exec's the shell, startup files rerun
+```
+
+Completions:
+
+```sh
+# zsh, save the script, then add fpath+=(~/.zfunc) before compinit in .zshrc
+mkdir -p ~/.zfunc && shelf completion zsh > ~/.zfunc/_shelf
+
+# bash, source it from .bashrc
+source <(shelf completion bash)
+
+# fish, drop it in the completions directory, no rc changes
+shelf completion fish > ~/.config/fish/completions/shelf.fish
+```
+
+In scripts and cron, add `--quiet --non-interactive`. The exit code is 0 or 2 and nothing prompts.
+
