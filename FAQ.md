@@ -81,7 +81,7 @@ An unsupported `SHELF_SHELL` value is an error rather than a silent fallback to 
 
 ## Should I self-update or use my package manager?
 
-If a package manager installed it, the AUR, deb, rpm, or apk version, update through that. `shelf self-update` downloads the release archive, verifies sha256 against `checksums.txt`, and swaps the binary atomically, which suits a tarball install on `PATH`. Development builds refuse without `--force`.
+Use `shelf self-update` for a standalone install, such as the one `install.sh` places at `~/.local/bin/shelf`. If a package manager installed shelf, the AUR, deb, rpm, or apk version, update through that instead: those packages ship a `.disable-self-update` marker, so `self-update` warns and refuses rather than replacing the packager's binary. `shelf self-update` downloads the release archive, verifies its sha256, and swaps the binary atomically. Development builds refuse without `--force`.
 
 ## Does shelf re-download remote plugins every time?
 

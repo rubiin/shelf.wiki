@@ -235,7 +235,35 @@ shelf completion zsh > "${fpath[1]}/_shelf"
 
 ## shelf self-update
 
-Downloads the latest release archive, verifies it against the published `checksums.txt`, and replaces the running binary atomically. Development builds refuse to update unless you pass `--force`. If a package manager installed shelf, the AUR, deb, rpm, or apk version, keep updating through it instead.
+```sh
+shelf self-update [--version TAG] [--yes] [--force]
+```
+
+Downloads the latest release archive, verifies it against the published checksums, and replaces the running binary atomically. Development builds refuse to update unless you pass `--force`.
+
+`--version TAG` installs an exact release, which unlike an unpinned update may move backwards on purpose. `--yes` answers the confirmation prompt; a run with no terminal, or with `--non-interactive`, cannot prompt and needs it.
+
+### Install flow
+
+Self-update suits a standalone install. The official installer places the binary at `~/.local/bin/shelf` and can itself update:
+
+```sh
+curl -fsSL https://github.com/rubiin/shelf/releases/latest/download/install.sh | sh
+```
+
+The script downloads the matching release archive, verifies it against the release's published sha256, and installs the binary. `SHELF_INSTALL_PATH` chooses another location and `SHELF_VERSION` pins a release.
+
+### Packaged marker
+
+A package manager that owns the install disables self-update rather than letting it replace the packager's binary. The AUR, deb, rpm, and apk packages install `/usr/lib/shelf/.disable-self-update`, so `shelf self-update` warns and refuses instead:
+
+```text
+self-update is disabled for this install.
+Update shelf the same way you installed it, or reinstall it with the standalone installer:
+  curl -fsSL https://github.com/rubiin/shelf/releases/latest/download/install.sh | sh
+```
+
+A packager can also ship update instructions at `lib/shelf-self-update-instructions.toml`, `lib/shelf/shelf-self-update-instructions.toml`, or `lib64/shelf/shelf-self-update-instructions.toml`; shelf prints the file's `message` (or first named command) instead. Marker and instructions paths are resolved under the install prefix, the directory two levels above the binary, so `/usr/bin/shelf` looks under `/usr`. `SHELF_SELF_UPDATE_AVAILABLE=false` disables self-update and `=true` re-enables it, and `--force` bypasses the refusal.
 
 ## shelf --version
 

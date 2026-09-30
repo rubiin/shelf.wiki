@@ -18,7 +18,7 @@ shelf add NAME [source flags]
 shelf edit
 shelf remove [NAME] | shelf remove --interactive
 shelf completion SHELL
-shelf self-update [--force]
+shelf self-update [--version TAG] [--yes] [--force]
 shelf --version
 ```
 
